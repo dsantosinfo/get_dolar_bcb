@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cotação Dólar BCB</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #f5f5f5; padding: 16px; }
+        .container { max-width: 400px; margin: 0 auto; }
+        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        h1 { color: #333; margin-bottom: 20px; text-align: center; font-size: 24px; }
+        .btn { width: 100%; padding: 16px; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 12px; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        input { width: 100%; padding: 16px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; margin-bottom: 12px; }
+        .result { background: #e8f5e8; border: 1px solid #28a745; border-radius: 8px; padding: 16px; margin-top: 16px; display: none; }
+        .error { background: #f8d7da; border: 1px solid #dc3545; color: #721c24; }
+        .loading { text-align: center; color: #666; }
+        .value { font-size: 20px; font-weight: bold; color: #28a745; }
+        .label { font-size: 14px; color: #666; margin-bottom: 4px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>💰 Cotação Dólar</h1>
+            
+            <button class="btn btn-primary" onclick="getCotacaoAtual()">
+                Cotação Atual
+            </button>
+            
+            <input type="date" id="dataInput" placeholder="Selecione uma data">
+            <button class="btn btn-secondary" onclick="getCotacaoPorData()">
+                Buscar por Data
+            </button>
+            
+            <div id="result" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        // Configurar data máxima como hoje
+        document.getElementById('dataInput').max = new Date().toISOString().split('T')[0];
+        async function getCotacaoAtual() {
+            showLoading();
+            try {
+                const response = await fetch('/cotacao');
+                const data = await response.json();
+                if (response.ok) {
+                    showResult(data);
+                } else {
+                    showError(data.detail);
+                }
+            } catch (error) {
+                showError('Erro de conexão');
+            }
+        }
+
+        async function getCotacaoPorData() {
+            const data = document.getElementById('dataInput').value;
+            if (!data) {
+                showError('Selecione uma data');
+                return;
+            }
+            
+            showLoading();
+            try {
+                const response = await fetch(`/cotacao/${data}`);
+                const result = await response.json();
+                if (response.ok) {
+                    showResult(result);
+                } else {
+                    showError(result.detail);
+                }
+            } catch (error) {
+                showError('Erro de conexão');
+            }
+        }
+
+        function showLoading() {
+            const result = document.getElementById('result');
+            result.className = 'result loading';
+            result.style.display = 'block';
+            result.innerHTML = '⏳ Consultando...';
+        }
+
+        function showResult(data) {
+            const result = document.getElementById('result');
+            result.className = 'result';
+            result.style.display = 'block';
+            result.innerHTML = `
+                <div class="label">Compra</div>
+                <div class="value">R$ ${data.cotacaoCompra}</div>
+                <div class="label" style="margin-top: 12px;">Venda</div>
+                <div class="value">R$ ${data.cotacaoVenda}</div>
+                <div style="margin-top: 12px; font-size: 14px; color: #666;">
+                    ${data.data} às ${data.hora}
+                </div>
+            `;
+        }
+
+        function showError(message) {
+            const result = document.getElementById('result');
+            result.className = 'result error';
+            result.style.display = 'block';
+            result.innerHTML = `❌ ${message}`;
+        }
+    </script>
+</body>
+</html>
